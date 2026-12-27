@@ -30,7 +30,7 @@ const Index = () => {
     { value: "50K+", label: t("home.stats.farmers") },
     { value: "2M+", label: t("home.stats.predictions") },
     { value: "94%", label: t("home.stats.accuracy") },
-    { value: "22", label: "Languages" },
+    { value: "22", label: t("home.languages", "Languages") },
   ];
 
   const features = [
@@ -59,24 +59,24 @@ const Index = () => {
       bg: "bg-amber-500/10",
     },
     {
-      title: "Live Weather & 7-Day Forecast",
-      desc: "Real-time temperature, rainfall, wind, topsoil moisture, and actionable field guidance",
+      title: t("weather.title"),
+      desc: t("weather.liveInfo"),
       icon: CloudSun,
       url: "/weather",
       color: "text-blue-600",
       bg: "bg-blue-500/10",
     },
     {
-      title: "Interactive Weather Radar",
-      desc: "Explore live precipitation, wind, temperature, humidity, pressure, and storm layers",
+      title: t("map.title"),
+      desc: t("map.mapDesc"),
       icon: MapPin,
       url: "/map",
       color: "text-violet-600",
       bg: "bg-violet-500/10",
     },
     {
-      title: "AI Agronomy Assistant",
-      desc: "Instant guidance on soil health, nutrient deficiencies, crop care, and organic pest control",
+      title: t("chat.title"),
+      desc: t("chat.subtitle"),
       icon: MessageCircle,
       url: "/chat",
       color: "text-teal-600",
@@ -112,24 +112,24 @@ const Index = () => {
 
           <nav className="hidden md:flex items-center gap-6 text-sm text-muted-foreground">
             <a href="#features" className="hover:text-foreground transition-colors">
-              Features
+              {t("home.featuresLabel", "Features")}
             </a>
             <a href="#how-it-works" className="hover:text-foreground transition-colors">
-              How It Works
+              {t("home.howItWorks.title")}
             </a>
             <button
               type="button"
               onClick={() => navigate("/weather")}
               className="hover:text-foreground transition-colors"
             >
-              Weather
+              {t("weather.title")}
             </button>
             <button
               type="button"
               onClick={() => navigate("/chat")}
               className="hover:text-foreground transition-colors"
             >
-              AI Assistant
+              {t("nav.aiChat")}
             </button>
           </nav>
 
@@ -143,9 +143,9 @@ const Index = () => {
               </Button>
             ) : (
               <>
-                <Button variant="ghost" size="sm" onClick={() => navigate("/login")}>Sign in</Button>
+                <Button variant="ghost" size="sm" onClick={() => navigate("/login")}>{t("common.signIn")}</Button>
                 <Button onClick={() => navigate("/signup")} size="sm" className="gap-1.5">
-                  Get started
+                  {t("common.getStarted")}
                   <ArrowRight className="h-4 w-4" />
                 </Button>
               </>
@@ -162,7 +162,7 @@ const Index = () => {
             {t("home.trustedBy")}
           </div>
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.1] mb-6">
-            <span className="text-gradient">Data-Driven</span> Decisions for Every Harvest
+            {t("home.title")}
           </h1>
           <p className="text-base sm:text-lg text-muted-foreground mb-9 max-w-2xl mx-auto leading-relaxed">
             {t("home.subtitle")}
@@ -173,7 +173,7 @@ const Index = () => {
               onClick={() => navigate(dashboardPath)}
               className="shadow-medium hover:shadow-strong transition-smooth gap-2 px-7"
             >
-              Open Dashboard
+              {t("nav.dashboard")}
               <ArrowRight className="h-4 w-4" />
             </Button>
             <Button
@@ -183,7 +183,7 @@ const Index = () => {
               className="gap-2 px-7"
             >
               <BarChart3 className="h-4 w-4" />
-              Run First Prediction
+              {t("common.startPredicting")}
             </Button>
           </div>
         </section>
@@ -205,10 +205,10 @@ const Index = () => {
         <section id="features" className="mb-20 scroll-mt-24">
           <div className="text-center max-w-2xl mx-auto mb-10">
             <h2 className="text-3xl font-bold tracking-tight mb-3">
-              Complete Precision Farming Toolkit
+              {t("home.featuresLabel", "Complete Precision Farming Toolkit")}
             </h2>
             <p className="text-muted-foreground text-sm sm:text-base">
-              Everything you need to evaluate soil health, choose profitable crops, monitor live weather, and plan inputs.
+              {t("home.featuresSubtitle", "Everything you need to evaluate soil health, choose profitable crops, monitor live weather, and plan inputs.")}
             </p>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -238,7 +238,7 @@ const Index = () => {
           <div className="text-center mb-10">
             <h2 className="text-3xl font-bold tracking-tight mb-3">{t("home.howItWorks.title")}</h2>
             <p className="text-muted-foreground text-sm sm:text-base">
-              Go from soil parameters to actionable recommendations in under a minute.
+              {t("home.howItWorksSubtitle", "Go from soil parameters to actionable recommendations in under a minute.")}
             </p>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -266,9 +266,9 @@ const Index = () => {
         {/* Trust strip */}
         <section className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-20">
           {[
-            { icon: Shield, title: "Instant & Private", desc: "No sign-in required; your field records stay in your browser" },
-            { icon: Globe, title: "22 Languages", desc: "Accessible across regional Indian and global languages" },
-            { icon: Zap, title: "Live Weather Ready", desc: "Auto-fill field data using real-time Open-Meteo forecasts" },
+            { icon: Shield, title: t("home.trust.privateTitle", "Instant & Private"), desc: t("home.trust.privateDesc", "No sign-in required; your field records stay in your browser") },
+            { icon: Globe, title: t("home.trust.languagesTitle", "22 Languages"), desc: t("home.trust.languagesDesc", "Accessible across regional Indian and global languages") },
+            { icon: Zap, title: t("home.trust.weatherTitle", "Live Weather Ready"), desc: t("home.trust.weatherDesc", "Auto-fill field data using real-time Open-Meteo forecasts") },
           ].map(({ icon: Icon, title, desc }) => (
             <div key={title} className="flex items-start gap-3.5 p-5 bg-card rounded-2xl border shadow-soft">
               <div className="p-2 rounded-lg bg-primary/10 shrink-0">
@@ -295,7 +295,7 @@ const Index = () => {
                 onClick={() => navigate(dashboardPath)}
                 className="shadow-medium gap-2 px-8"
               >
-                Launch KrishiMitra
+                {t("home.cta.button")}
                 <ArrowRight className="h-4 w-4" />
               </Button>
             </CardContent>
@@ -310,16 +310,16 @@ const Index = () => {
             <Sprout className="h-4 w-4 text-primary" />
             KrishiMitra
           </div>
-          <p className="text-xs text-center">© 2026 KrishiMitra. Precision Farming &amp; Agronomy Platform.</p>
+          <p className="text-xs text-center">{t("home.footer")}</p>
           <div className="flex items-center gap-4 text-xs">
             <button type="button" onClick={() => navigate("/dashboard")} className="hover:text-foreground">
-              Dashboard
+              {t("nav.dashboard")}
             </button>
             <button type="button" onClick={() => navigate("/weather")} className="hover:text-foreground">
-              Weather
+              {t("weather.title")}
             </button>
             <button type="button" onClick={() => navigate("/chat")} className="hover:text-foreground">
-              AI Assistant
+              {t("nav.aiChat")}
             </button>
           </div>
         </div>

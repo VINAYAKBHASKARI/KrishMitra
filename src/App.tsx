@@ -26,6 +26,8 @@ import MapView from "./pages/MapView";
 import Settings from "./pages/Settings";
 import Profile from "./pages/Profile";
 import AgriChat from "./pages/AgriChat";
+import LandAnalysis from "./pages/LandAnalysis";
+import ExploreCrops from "./pages/ExploreCrops";
 import NotFound from "./pages/NotFound";
 import AuthPage from "./auth/AuthPage";
 import { AuthProvider } from "./auth/AuthProvider";
@@ -36,6 +38,8 @@ const queryClient = new QueryClient();
 const ROUTE_TITLES: Array<{ match: (path: string) => boolean; key: string; fallback: string }> = [
   { match: (p) => p === "/dashboard", key: "nav.dashboard", fallback: "Dashboard" },
   { match: (p) => p === "/crop-recommendation", key: "nav.cropRecommendation", fallback: "Crop Recommendation" },
+  { match: (p) => p === "/land-analysis", key: "nav.landAnalysis", fallback: "Analyze My Land" },
+  { match: (p) => p === "/explore-crops", key: "nav.exploreCrops", fallback: "Explore Crops" },
   { match: (p) => p === "/yield-prediction", key: "nav.yieldPrediction", fallback: "Yield Prediction" },
   { match: (p) => p === "/fertilizer-plan", key: "nav.fertilizerPlan", fallback: "Fertilizer Plan" },
   { match: (p) => p === "/new-prediction", key: "common.newPrediction", fallback: "New Prediction" },
@@ -116,6 +120,8 @@ const App = () => (
             <Route path="/about" element={<Navigate to="/dashboard" replace />} />
             <Route path="/dashboard" element={<ProtectedAppRoute><Dashboard /></ProtectedAppRoute>} />
             <Route path="/crop-recommendation" element={<ProtectedAppRoute><CropRecommendation /></ProtectedAppRoute>} />
+            <Route path="/land-analysis" element={<ProtectedAppRoute><LandAnalysis /></ProtectedAppRoute>} />
+            <Route path="/explore-crops" element={<ProtectedAppRoute><ExploreCrops /></ProtectedAppRoute>} />
             <Route path="/yield-prediction" element={<ProtectedAppRoute><YieldPrediction /></ProtectedAppRoute>} />
             <Route path="/fertilizer-plan" element={<ProtectedAppRoute><FertilizerPlan /></ProtectedAppRoute>} />
             <Route path="/new-prediction" element={<ProtectedAppRoute><NewPrediction /></ProtectedAppRoute>} />

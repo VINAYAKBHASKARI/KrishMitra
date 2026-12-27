@@ -11,6 +11,8 @@ import {
   MessageCircle,
   MapPin,
   ArrowRight,
+  Camera,
+  BookOpen,
 } from "lucide-react";
 import {
   AreaChart,
@@ -30,12 +32,14 @@ import { useAuth } from "@/auth/AuthContext";
 import { toast } from "sonner";
 
 const QUICK_ACTIONS = [
-  { title: "Crop Recommendation", desc: "Match soil & climate to crops", url: "/crop-recommendation", icon: Sprout, color: "text-emerald-600", bg: "bg-emerald-500/10" },
-  { title: "Yield Prediction", desc: "Forecast harvest kg/ha", url: "/yield-prediction", icon: BarChart3, color: "text-sky-600", bg: "bg-sky-500/10" },
-  { title: "Fertilizer Plan", desc: "Targeted NPK & pH dosing", url: "/fertilizer-plan", icon: Beaker, color: "text-amber-600", bg: "bg-amber-500/10" },
-  { title: "Live Weather", desc: "7-day forecast & field tips", url: "/weather", icon: CloudSun, color: "text-blue-600", bg: "bg-blue-500/10" },
-  { title: "Weather Map", desc: "Interactive radar layers", url: "/map", icon: MapPin, color: "text-violet-600", bg: "bg-violet-500/10" },
-  { title: "AI Assistant", desc: "Ask agronomy questions", url: "/chat", icon: MessageCircle, color: "text-teal-600", bg: "bg-teal-500/10" },
+  { title: "nav.cropRecommendation", desc: "dashboard.cropActionDesc", url: "/crop-recommendation", icon: Sprout, color: "text-emerald-600", bg: "bg-emerald-500/10" },
+  { title: "nav.landAnalysis", desc: "dashboard.landActionDesc", url: "/land-analysis", icon: Camera, color: "text-green-600", bg: "bg-green-500/10" },
+  { title: "nav.exploreCrops", desc: "dashboard.exploreCropsDesc", url: "/explore-crops", icon: BookOpen, color: "text-lime-700", bg: "bg-lime-500/10" },
+  { title: "nav.yieldPrediction", desc: "dashboard.yieldActionDesc", url: "/yield-prediction", icon: BarChart3, color: "text-sky-600", bg: "bg-sky-500/10" },
+  { title: "nav.fertilizerPlan", desc: "dashboard.fertilizerActionDesc", url: "/fertilizer-plan", icon: Beaker, color: "text-amber-600", bg: "bg-amber-500/10" },
+  { title: "nav.weather", desc: "dashboard.weatherActionDesc", url: "/weather", icon: CloudSun, color: "text-blue-600", bg: "bg-blue-500/10" },
+  { title: "nav.map", desc: "dashboard.mapActionDesc", url: "/map", icon: MapPin, color: "text-violet-600", bg: "bg-violet-500/10" },
+  { title: "nav.aiChat", desc: "dashboard.chatActionDesc", url: "/chat", icon: MessageCircle, color: "text-teal-600", bg: "bg-teal-500/10" },
 ];
 
 const Dashboard = () => {
@@ -120,9 +124,9 @@ const Dashboard = () => {
               </div>
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-sm group-hover:text-primary transition-colors truncate">
-                  {title}
+                  {t(title)}
                 </p>
-                <p className="text-xs text-muted-foreground truncate">{desc}</p>
+                <p className="text-xs text-muted-foreground truncate">{t(desc)}</p>
               </div>
               <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0" />
             </button>

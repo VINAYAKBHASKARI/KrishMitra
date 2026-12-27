@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { useTranslation } from "react-i18next";
 
 type AuthMode = "login" | "signup" | "forgot-password" | "reset-password";
 
@@ -23,6 +24,7 @@ const errorMessage = (error: unknown) =>
   error instanceof Error ? error.message : "Something went wrong. Please try again.";
 
 export default function AuthPage() {
+  const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
   const { user, loading: sessionLoading } = useAuth();
@@ -111,21 +113,23 @@ export default function AuthPage() {
     }
   };
 
-  const title = {
-    login: "Welcome back",
-    signup: "Create your account",
-    "forgot-password": "Reset your password",
-    "reset-password": "Choose a new password",
-  }[mode];
+  const title = mode === "login"
+    ? t("auth.title")
+    : mode === "signup"
+      ? t("auth.createAccount")
+      : mode === "forgot-password"
+        ? t("auth.forgotPassword")
+        : t("auth.resetPassword", "Choose a new password");
 
-  const description = {
-    login: "Sign in to your KrishiMitra farming workspace.",
-    signup: "Create an account to keep your farming insights private.",
-    "forgot-password": "We’ll email you a secure link to reset your password.",
-    "reset-password": "Choose a new password for your KrishiMitra account.",
-  }[mode];
+  const description = mode === "login"
+    ? t("auth.subtitle")
+    : mode === "signup"
+      ? t("auth.signupSubtitle", "Create an account to keep your farming insights private.")
+      : mode === "forgot-password"
+        ? t("auth.resetSubtitle", "We’ll email you a secure link to reset your password.")
+        : t("auth.newPasswordSubtitle", "Choose a new password for your KrishiMitra account.");
 
-  const passwordLabel = mode === "reset-password" ? "New password" : "Password";
+  const passwordLabel = mode === "reset-password" ? t("auth.newPassword", "New password") : t("auth.password");
 
   return (
     <main className="min-h-screen bg-background">
@@ -175,7 +179,7 @@ export default function AuthPage() {
             <form onSubmit={handleSubmit} className="space-y-4">
               {mode === "signup" && (
                 <div className="space-y-2">
-                  <Label htmlFor="full-name">Full name</Label>
+                  <Label htmlFor="full-name">{t("settings.fullName")}</Label>
                   <Input
                     id="full-name"
                     autoComplete="name"
@@ -188,7 +192,7 @@ export default function AuthPage() {
 
               {mode !== "reset-password" && (
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
+                  <Label htmlFor="email">{t("auth.email")}</Label>
                   <Input
                     id="email"
                     type="email"
@@ -228,7 +232,7 @@ export default function AuthPage() {
                   </div>
                   {(mode === "signup" || mode === "reset-password") && (
                     <div className="space-y-2">
-                      <Label htmlFor="confirm-password">Confirm password</Label>
+                      <Label htmlFor="confirm-password">{t("auth.confirmPassword", "Confirm password")}</Label>
                       <Input
                         id="confirm-password"
                         type={showPassword ? "text" : "password"}
@@ -248,19 +252,25 @@ export default function AuthPage() {
 
               <Button type="submit" className="w-full gap-2" disabled={loading || sessionLoading}>
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-                {mode === "login" ? "Sign in" : mode === "signup" ? "Create account" : mode === "forgot-password" ? "Send reset link" : "Update password"}
+                {mode === "login"
+                  ? t("auth.signIn")
+                  : mode === "signup"
+                    ? t("auth.createAccount")
+                    : mode === "forgot-password"
+                      ? t("auth.sendResetLink", "Send reset link")
+                      : t("auth.updatePassword", "Update password")}
               </Button>
             </form>
 
             <div className="mt-5 flex flex-col gap-3 text-center text-sm text-muted-foreground">
               {mode === "login" && (
                 <>
-                  <Link to="/forgot-password" className="text-primary hover:underline">Forgot password?</Link>
-                  <p>New to KrishiMitra? <Link to="/signup" className="font-medium text-primary hover:underline">Create an account</Link></p>
+                  <Link to="/forgot-password" className="text-primary hover:underline">{t("auth.forgotPassword")}</Link>
+                  <p>{t("auth.noAccount")} <Link to="/signup" className="font-medium text-primary hover:underline">{t("auth.createAccount")}</Link></p>
                 </>
               )}
-              {mode === "signup" && <p>Already registered? <Link to="/login" className="font-medium text-primary hover:underline">Sign in</Link></p>}
-              {(mode === "forgot-password" || mode === "reset-password") && <Link to="/login" className="text-primary hover:underline">Back to sign in</Link>}
+              {mode === "signup" && <p>{t("auth.haveAccount")} <Link to="/login" className="font-medium text-primary hover:underline">{t("auth.signIn")}</Link></p>}
+              {(mode === "forgot-password" || mode === "reset-password") && <Link to="/login" className="text-primary hover:underline">{t("common.back")}</Link>}
             </div>
           </CardContent>
         </Card>

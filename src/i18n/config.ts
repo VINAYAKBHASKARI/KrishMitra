@@ -24,6 +24,16 @@ import ja from './locales/ja.json';
 import de from './locales/de.json';
 import ko from './locales/ko.json';
 import id from './locales/id.json';
+import { languages } from './languages';
+
+const supportedLanguages = languages.map(({ code }) => code);
+
+if (typeof window !== 'undefined' && !localStorage.getItem('i18nextLng')) {
+  const previousPreference = localStorage.getItem('preferredLanguage');
+  if (previousPreference && supportedLanguages.includes(previousPreference)) {
+    localStorage.setItem('i18nextLng', previousPreference);
+  }
+}
 
 i18n
   .use(LanguageDetector)
@@ -54,6 +64,8 @@ i18n
       id: { translation: id },
     },
     fallbackLng: 'en',
+    supportedLngs: supportedLanguages,
+    load: 'languageOnly',
     detection: {
       order: ['localStorage', 'navigator'],
       caches: ['localStorage'],
@@ -62,5 +74,24 @@ i18n
       escapeValue: false,
     },
   });
+
+const updateDocumentLanguage = (language: string) => {
+  const languageCode = language.split('-')[0];
+  document.documentElement.lang = languageCode;
+  document.documentElement.dir = languageCode === 'ar' ? 'rtl' : 'ltr';
+};
+
+i18n.on('languageChanged', updateDocumentLanguage);
+if (typeof document !== 'undefined') {
+  updateDocumentLanguage(i18n.resolvedLanguage || i18n.language || 'en');
+}
+
+export async function changeAppLanguage(language: string): Promise<void> {
+  if (!supportedLanguages.includes(language)) {
+    throw new Error(`Unsupported language: ${language}`);
+  }
+  await i18n.changeLanguage(language);
+  localStorage.setItem('preferredLanguage', language);
+}
 
 export default i18n;

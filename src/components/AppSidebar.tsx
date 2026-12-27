@@ -14,6 +14,8 @@ import {
   MessageCircle,
   User,
   Sparkles,
+  Camera,
+  BookOpen,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -39,16 +41,18 @@ export function AppSidebar() {
 
   const sections = [
     {
-      label: "Overview",
+      label: t("nav.overview"),
       items: [
         { title: t("nav.dashboard"), url: "/dashboard", icon: Home },
       ],
     },
     {
-      label: "Predictions",
+      label: t("nav.predictions"),
       items: [
         { title: t("common.newPrediction"), url: "/new-prediction", icon: Sparkles },
         { title: t("nav.cropRecommendation"), url: "/crop-recommendation", icon: Sprout },
+        { title: t("nav.landAnalysis"), url: "/land-analysis", icon: Camera },
+        { title: t("nav.exploreCrops"), url: "/explore-crops", icon: BookOpen },
         { title: t("nav.yieldPrediction"), url: "/yield-prediction", icon: BarChart3 },
         { title: t("nav.fertilizerPlan"), url: "/fertilizer-plan", icon: Beaker },
         { title: t("nav.results"), url: "/results", icon: ClipboardList },
@@ -56,7 +60,7 @@ export function AppSidebar() {
       ],
     },
     {
-      label: "Field Tools",
+      label: t("nav.fieldTools"),
       items: [
         { title: t("nav.weather"), url: "/weather", icon: CloudSun },
         { title: t("nav.map"), url: "/map", icon: MapPin },
@@ -65,7 +69,7 @@ export function AppSidebar() {
       ],
     },
     {
-      label: "Workspace",
+      label: t("nav.workspace"),
       items: [
         { title: t("nav.profile"), url: "/profile", icon: User },
         { title: t("nav.settings"), url: "/settings", icon: Settings },
