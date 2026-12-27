@@ -1,3 +1,6 @@
+import { supabase } from "@/integrations/supabase/client";
+import { rankCropRecommendations, type CropRecommendation } from "@/lib/crop-recommendations";
+
 export interface AgriInputRecord {
   id: string;
   nitrogen: number;
@@ -5,6 +8,7 @@ export interface AgriInputRecord {
   potassium: number;
   ph_level: number;
   temperature: number;
+  humidity?: number;
   rainfall: number;
   previous_crop: string | null;
   soil_moisture: number;
@@ -17,6 +21,7 @@ export interface AgriResultRecord {
   best_crop: string;
   yield_prediction: number;
   fertilizer_plan: string;
+  crop_recommendations?: CropRecommendation[];
   created_at: string;
 }
 
@@ -31,21 +36,37 @@ export interface PredictionStats {
   mostCommonCrop: string;
 }
 
-const PREDICTIONS_STORAGE_KEY = "agriadvisor_predictions";
+const LEGACY_PREDICTIONS_STORAGE_KEY = "agriadvisor_predictions";
+const PREDICTIONS_STORAGE_PREFIX = "krishimitra_predictions";
 
-const readStoredPredictions = (): PredictionSummary[] => {
-  try {
-    const raw = localStorage.getItem(PREDICTIONS_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as PredictionSummary[]) : [];
-  } catch {
-    return [];
+const getPredictionStorageKey = async () => {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+  const userId = data.session?.user.id;
+  if (!userId) throw new Error("Sign in to access saved predictions.");
+
+  const storageKey = `${PREDICTIONS_STORAGE_PREFIX}:${userId}`;
+  const hasUserPredictions = localStorage.getItem(storageKey) !== null;
+  const legacyPredictions = localStorage.getItem(LEGACY_PREDICTIONS_STORAGE_KEY);
+  if (!hasUserPredictions && legacyPredictions) {
+    localStorage.setItem(storageKey, legacyPredictions);
+    localStorage.removeItem(LEGACY_PREDICTIONS_STORAGE_KEY);
+  } else if (hasUserPredictions && legacyPredictions) {
+    localStorage.removeItem(LEGACY_PREDICTIONS_STORAGE_KEY);
   }
+  return storageKey;
 };
 
-const writeStoredPredictions = (items: PredictionSummary[]) => {
-  localStorage.setItem(PREDICTIONS_STORAGE_KEY, JSON.stringify(items));
+const readStoredPredictions = (storageKey: string): PredictionSummary[] => {
+  const raw = localStorage.getItem(storageKey);
+  if (!raw) return [];
+  const parsed: unknown = JSON.parse(raw);
+  if (!Array.isArray(parsed)) throw new Error("Saved prediction data is invalid.");
+  return parsed as PredictionSummary[];
+};
+
+const writeStoredPredictions = (storageKey: string, items: PredictionSummary[]) => {
+  localStorage.setItem(storageKey, JSON.stringify(items));
 };
 
 const generateId = () =>
@@ -56,23 +77,8 @@ const generateId = () =>
 const computePrediction = (input: Omit<AgriInputRecord, "id" | "created_at">) => {
   const { nitrogen, phosphorus, potassium, ph_level, temperature, rainfall, soil_moisture } = input;
 
-  // Crop recommendation logic matching supabase/functions/predict-agriculture
-  let best_crop = "Rice";
-  if (nitrogen > 80 && rainfall > 150 && temperature > 25) {
-    best_crop = "Rice";
-  } else if (phosphorus > 40 && potassium > 40 && ph_level < 7) {
-    best_crop = "Wheat";
-  } else if (nitrogen > 60 && temperature > 20 && temperature < 30) {
-    best_crop = "Maize";
-  } else if (ph_level > 6.5 && soil_moisture > 50) {
-    best_crop = "Cotton";
-  } else if (nitrogen < 50 && rainfall < 100) {
-    best_crop = "Millets";
-  } else if (potassium > 50 && temperature > 28) {
-    best_crop = "Sugarcane";
-  } else {
-    best_crop = "Pulses";
-  }
+  const crop_recommendations = rankCropRecommendations(input);
+  const best_crop = crop_recommendations[0]?.crop ?? "Pulses";
 
   // Yield prediction formula
   const base_yield = 3000;
@@ -115,12 +121,13 @@ const computePrediction = (input: Omit<AgriInputRecord, "id" | "created_at">) =>
     fertilizer_plan += " + Sulfur 200kg/ha for pH correction";
   }
 
-  return { best_crop, yield_prediction, fertilizer_plan };
+  return { best_crop, yield_prediction, fertilizer_plan, crop_recommendations };
 };
 
 export const createPrediction = async (
   input: Omit<AgriInputRecord, "id" | "created_at">
 ): Promise<PredictionSummary> => {
+  const storageKey = await getPredictionStorageKey();
   const now = new Date().toISOString();
   const inputRecord: AgriInputRecord = {
     ...input,
@@ -140,13 +147,13 @@ export const createPrediction = async (
     result: resultRecord,
   };
 
-  const existing = readStoredPredictions();
-  writeStoredPredictions([summary, ...existing]);
+  const existing = readStoredPredictions(storageKey);
+  writeStoredPredictions(storageKey, [summary, ...existing]);
   return summary;
 };
 
 export const fetchPredictionStats = async (): Promise<PredictionStats> => {
-  const items = readStoredPredictions();
+  const items = readStoredPredictions(await getPredictionStorageKey());
   const results = items.map((item) => item.result).filter((r): r is AgriResultRecord => r !== null);
 
   if (results.length === 0) {
@@ -172,29 +179,30 @@ export const fetchPredictionStats = async (): Promise<PredictionStats> => {
 };
 
 export const fetchPredictionHistory = async (limit?: number): Promise<PredictionSummary[]> => {
-  const items = readStoredPredictions();
+  const items = readStoredPredictions(await getPredictionStorageKey());
   return limit ? items.slice(0, limit) : items;
 };
 
 export const fetchPredictionDetail = async (inputId: string): Promise<PredictionSummary | null> => {
-  const items = readStoredPredictions();
+  const items = readStoredPredictions(await getPredictionStorageKey());
   return items.find((item) => item.input.id === inputId) || null;
 };
 
 export const fetchLatestPredictionDetail = async (): Promise<PredictionSummary | null> => {
-  const items = readStoredPredictions();
+  const items = readStoredPredictions(await getPredictionStorageKey());
   return items.find((item) => item.result !== null) || null;
 };
 
 export const deletePrediction = async (inputId: string): Promise<void> => {
-  const items = readStoredPredictions();
-  writeStoredPredictions(items.filter((item) => item.input.id !== inputId));
+  const storageKey = await getPredictionStorageKey();
+  const items = readStoredPredictions(storageKey);
+  writeStoredPredictions(storageKey, items.filter((item) => item.input.id !== inputId));
 };
 
 export const clearAllPredictions = async (): Promise<void> => {
-  localStorage.removeItem(PREDICTIONS_STORAGE_KEY);
+  localStorage.removeItem(await getPredictionStorageKey());
 };
 
-export const exportAllPredictions = (): string => {
-  return JSON.stringify(readStoredPredictions(), null, 2);
+export const exportAllPredictions = async (): Promise<string> => {
+  return JSON.stringify(readStoredPredictions(await getPredictionStorageKey()), null, 2);
 };

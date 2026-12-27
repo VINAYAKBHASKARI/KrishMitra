@@ -1,5 +1,6 @@
 import { NavLink } from "react-router-dom";
 import {
+  LogOut,
   Home,
   Sprout,
   BarChart3,
@@ -14,6 +15,8 @@ import {
   User,
   Sparkles,
 } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
 import {
   Sidebar,
   SidebarContent,
@@ -27,9 +30,12 @@ import {
   SidebarFooter,
 } from "@/components/ui/sidebar";
 import { useTranslation } from "react-i18next";
+import { useAuth } from "@/auth/AuthContext";
 
 export function AppSidebar() {
   const { t } = useTranslation();
+  const { user, signOut } = useAuth();
+  const [signingOut, setSigningOut] = useState(false);
 
   const sections = [
     {
@@ -67,6 +73,20 @@ export function AppSidebar() {
     },
   ];
 
+  const displayName = user?.user_metadata.full_name || user?.email;
+
+  const handleSignOut = async () => {
+    setSigningOut(true);
+    try {
+      await signOut();
+    } catch (error) {
+      console.error("Sign out failed:", error);
+      toast.error(error instanceof Error ? error.message : "Could not sign out.");
+    } finally {
+      setSigningOut(false);
+    }
+  };
+
   return (
     <Sidebar className="border-r border-border">
       <SidebarHeader className="p-0">
@@ -78,7 +98,7 @@ export function AppSidebar() {
             <Sprout className="h-5 w-5 text-primary-foreground" />
           </div>
           <div className="min-w-0">
-            <h2 className="font-bold text-base leading-tight tracking-tight truncate">AgriAdvisor</h2>
+            <h2 className="font-bold text-base leading-tight tracking-tight truncate">KrishiMitra</h2>
             <p className="text-[11px] text-muted-foreground truncate">Smart Agriculture Platform</p>
           </div>
         </NavLink>
@@ -116,6 +136,23 @@ export function AppSidebar() {
       </SidebarContent>
 
       <SidebarFooter className="p-3 border-t border-border">
+        <div className="mb-2 flex min-w-0 items-center justify-between gap-2 rounded-lg border bg-muted/30 px-3 py-2">
+          <div className="min-w-0">
+            <p className="truncate text-xs font-semibold">{displayName || "Signed-in farmer"}</p>
+            {user?.email && user.user_metadata.full_name && (
+              <p className="truncate text-[11px] text-muted-foreground">{user.email}</p>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            disabled={signingOut}
+            aria-label="Sign out"
+            className="shrink-0 rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
+        </div>
         <div className="rounded-lg bg-primary/5 border border-primary/15 px-3 py-2.5">
           <p className="text-xs font-medium text-foreground">Live Weather Connected</p>
           <p className="text-[11px] text-muted-foreground mt-0.5">

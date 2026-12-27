@@ -21,9 +21,12 @@ import { LanguageSelector } from "@/components/LanguageSelector";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { loadProfile, saveProfile } from "@/lib/local-profile";
 import { clearAllPredictions, exportAllPredictions } from "@/lib/dashboard-data";
+import { useAuth } from "@/auth/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
 
 export default function Settings() {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [profile, setProfile] = useState({
     full_name: "",
@@ -32,47 +35,68 @@ export default function Settings() {
   });
 
   useEffect(() => {
-    const data = loadProfile();
-    setProfile({
-      full_name: data.full_name,
-      farm_location: data.farm_location,
-      farm_size: data.farm_size,
-    });
-  }, []);
+    if (!user) return;
+    try {
+      const data = loadProfile(user.id);
+      setProfile({
+        full_name: data.full_name || user.user_metadata.full_name || "",
+        farm_location: data.farm_location,
+        farm_size: data.farm_size,
+      });
+    } catch (error) {
+      console.error("Could not load settings profile:", error);
+      toast.error("Could not load your saved profile");
+    }
+  }, [user]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     try {
-      saveProfile({
+      if (!user) throw new Error("Sign in to update your profile.");
+      const { error } = await supabase.auth.updateUser({
+        data: { full_name: profile.full_name.trim() },
+      });
+      if (error) throw error;
+      saveProfile(user.id, {
         full_name: profile.full_name.trim(),
         farm_location: profile.farm_location.trim(),
         farm_size: profile.farm_size.trim(),
       });
       toast.success(t("common.success"));
-    } catch (error: any) {
-      toast.error(error.message || t("common.error"));
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : t("common.error"));
     } finally {
       setLoading(false);
     }
   };
 
-  const handleExportData = () => {
-    const json = exportAllPredictions();
-    const blob = new Blob([json], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `agriadvisor-predictions-${new Date().toISOString().split("T")[0]}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast.success("Predictions exported as JSON");
+  const handleExportData = async () => {
+    try {
+      const json = await exportAllPredictions();
+      const blob = new Blob([json], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `krishimitra-predictions-${new Date().toISOString().split("T")[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success("Predictions exported as JSON");
+    } catch (error) {
+      console.error("Could not export predictions:", error);
+      toast.error(error instanceof Error ? error.message : "Could not export predictions");
+    }
   };
 
   const handleClearData = async () => {
     if (!window.confirm("Delete all saved predictions stored in this browser?")) return;
-    await clearAllPredictions();
-    toast.success("All saved predictions cleared");
+    try {
+      await clearAllPredictions();
+      toast.success("All saved predictions cleared");
+    } catch (error) {
+      console.error("Could not clear predictions:", error);
+      toast.error(error instanceof Error ? error.message : "Could not clear predictions");
+    }
   };
 
   return (
@@ -199,7 +223,7 @@ export default function Settings() {
         <CardHeader>
           <CardTitle className="text-base">Local Data Management</CardTitle>
           <CardDescription>
-            Export your saved field analyses or clear browser storage
+            Export or clear field analyses saved for your signed-in account on this device
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-3">

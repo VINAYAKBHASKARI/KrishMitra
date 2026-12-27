@@ -26,6 +26,8 @@ import PredictionCards from "@/components/dashboard/PredictionCards";
 import RecentPredictions from "@/components/dashboard/RecentPredictions";
 import { fetchPredictionHistory, type PredictionSummary } from "@/lib/dashboard-data";
 import { loadProfile } from "@/lib/local-profile";
+import { useAuth } from "@/auth/AuthContext";
+import { toast } from "sonner";
 
 const QUICK_ACTIONS = [
   { title: "Crop Recommendation", desc: "Match soil & climate to crops", url: "/crop-recommendation", icon: Sprout, color: "text-emerald-600", bg: "bg-emerald-500/10" },
@@ -39,12 +41,23 @@ const QUICK_ACTIONS = [
 const Dashboard = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [history, setHistory] = useState<PredictionSummary[]>([]);
-  const profile = loadProfile();
+  const [profile, setProfile] = useState({ full_name: "", farm_location: "", farm_size: "", avatar_url: "" });
 
   useEffect(() => {
-    fetchPredictionHistory(8).then(setHistory).catch(() => {});
-  }, []);
+    if (!user) return;
+    try {
+      setProfile(loadProfile(user.id));
+    } catch (error) {
+      console.error("Could not load the farmer profile:", error);
+      toast.error("Could not load your farm profile");
+    }
+    fetchPredictionHistory(8).then(setHistory).catch((error: unknown) => {
+      console.error("Could not load prediction history:", error);
+      toast.error("Could not load your prediction history");
+    });
+  }, [user]);
 
   const chartData = [...history]
     .reverse()
@@ -58,7 +71,11 @@ const Dashboard = () => {
       crop: item.result!.best_crop,
     }));
 
-  const greetingName = profile.full_name.trim() ? `, ${profile.full_name.trim()}` : "";
+  const displayName = profile.full_name.trim()
+    || user?.user_metadata.full_name
+    || user?.email?.split("@")[0]
+    || "";
+  const greetingName = displayName ? `, ${displayName}` : "";
 
   return (
     <div className="container mx-auto p-4 sm:p-6 max-w-7xl space-y-6">

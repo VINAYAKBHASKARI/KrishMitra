@@ -89,7 +89,7 @@
     }
   },
   "dashboard": {
-    "welcome": "Selamat Datang di AgriAdvisor",
+    "welcome": "Selamat Datang di KrishiMitra",
     "subtitle": "Pendamping pertanian bertenaga AI Anda",
     "quickActions": "Tindakan Cepat",
     "recentPredictions": "Prediksi Terbaru",
@@ -190,7 +190,7 @@
   },
   "auth": {
     "title": "Selamat Datang Kembali",
-    "subtitle": "Masuk ke akun AgriAdvisor Anda",
+    "subtitle": "Masuk ke akun KrishiMitra Anda",
     "email": "Email",
     "password": "Kata Sandi",
     "signIn": "Masuk",

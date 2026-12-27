@@ -1,9 +1,9 @@
 import { fetchPredictionHistory } from "@/lib/dashboard-data";
 import { loadProfile } from "@/lib/local-profile";
 
-const formatRecentSummary = async (): Promise<string> => {
+const formatRecentSummary = async (userId: string): Promise<string> => {
   const history = await fetchPredictionHistory(3);
-  const profile = loadProfile();
+  const profile = loadProfile(userId);
 
   if (history.length === 0) {
     const loc = profile.farm_location ? ` in ${profile.farm_location}` : "";
@@ -12,7 +12,7 @@ const formatRecentSummary = async (): Promise<string> => {
 
   const lines = history.map(({ input, result }, idx) => {
     const date = new Date(input.created_at).toLocaleDateString();
-    return `${idx + 1}. **${result?.best_crop ?? "Analysis"}** (${date})\n   - Soil: N=${input.nitrogen}, P=${input.phosphorus}, K=${input.potassium} kg/ha · pH ${input.ph_level}\n   - Climate: ${input.temperature}°C, ${input.rainfall} mm rain, ${input.soil_moisture}% moisture\n   - Yield Forecast: **${result?.yield_prediction.toLocaleString() ?? "N/A"} kg/ha**\n   - Fertilizer: ${result?.fertilizer_plan ?? "N/A"}`;
+    return `${idx + 1}. **${result?.best_crop ?? "Analysis"}** (${date})\n   - Soil: N=${input.nitrogen}, P=${input.phosphorus}, K=${input.potassium} kg/ha · pH ${input.ph_level}\n   - Climate: ${input.temperature}°C, ${input.humidity === undefined ? "humidity not recorded" : `${input.humidity}% humidity`}, ${input.rainfall} mm rain, ${input.soil_moisture}% moisture\n   - Yield Forecast: **${result?.yield_prediction.toLocaleString() ?? "N/A"} kg/ha**\n   - Fertilizer: ${result?.fertilizer_plan ?? "N/A"}`;
   });
 
   const latest = history[0];
@@ -27,13 +27,13 @@ const formatRecentSummary = async (): Promise<string> => {
   }`;
 };
 
-export const generateAgriChatReply = async (userMessage: string): Promise<string> => {
+export const generateAgriChatReply = async (userMessage: string, userId: string): Promise<string> => {
   const q = userMessage.toLowerCase();
-  const profile = loadProfile();
+  const profile = loadProfile(userId);
   const locationNote = profile.farm_location ? ` for ${profile.farm_location}` : "";
 
   if (/(my data|my soil|my prediction|last prediction|recent|history|summary|report)/.test(q)) {
-    return formatRecentSummary();
+    return formatRecentSummary(userId);
   }
 
   if (/(high rainfall|heavy rain|monsoon|flood|waterlog|excess water)/.test(q)) {

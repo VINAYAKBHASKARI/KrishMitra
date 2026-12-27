@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { createPrediction } from "@/lib/dashboard-data";
 import { fetchWeatherByCity } from "@/lib/weather";
 import { loadProfile } from "@/lib/local-profile";
+import { useAuth } from "@/auth/AuthContext";
 
 interface PredictionFormProps {
   submitLabel: string;
@@ -18,6 +19,7 @@ interface PredictionFormProps {
     potassium: string;
     ph_level: string;
     temperature: string;
+    humidity: string;
     rainfall: string;
     soil_moisture: string;
     previous_crop: string;
@@ -30,6 +32,7 @@ const DEFAULT_SAMPLE = {
   potassium: "43",
   ph_level: "6.5",
   temperature: "26",
+  humidity: "65",
   rainfall: "180",
   soil_moisture: "60",
   previous_crop: "Rice",
@@ -37,19 +40,31 @@ const DEFAULT_SAMPLE = {
 
 export function PredictionForm({ submitLabel, defaultSample = DEFAULT_SAMPLE }: PredictionFormProps) {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [weatherLoading, setWeatherLoading] = useState(false);
-  const [cityInput, setCityInput] = useState(() => loadProfile().farm_location || "");
+  const [cityInput, setCityInput] = useState("");
   const [formData, setFormData] = useState({
     nitrogen: "",
     phosphorus: "",
     potassium: "",
     ph_level: "",
     temperature: "",
+    humidity: "",
     rainfall: "",
     soil_moisture: "",
     previous_crop: "",
   });
+
+  useEffect(() => {
+    if (!user) return;
+    try {
+      setCityInput(loadProfile(user.id).farm_location);
+    } catch (error) {
+      console.error("Could not load the saved farm location:", error);
+      toast.error("Could not load your saved farm location");
+    }
+  }, [user]);
 
   const handleFillSample = () => {
     setFormData(defaultSample);
@@ -69,12 +84,13 @@ export function PredictionForm({ submitLabel, defaultSample = DEFAULT_SAMPLE }: 
       setFormData((prev) => ({
         ...prev,
         temperature: weather.temperature.toString(),
+        humidity: weather.humidity.toString(),
         rainfall: Math.max(prev.rainfall ? Number(prev.rainfall) : 0, Math.round(weather.rainfall * 30 || 120)).toString(),
         soil_moisture: (weather.soilMoisture ?? (prev.soil_moisture ? Number(prev.soil_moisture) : 50)).toString(),
       }));
       toast.success(`Updated weather values from ${weather.location}`);
-    } catch (error: any) {
-      toast.error(error?.message || "Could not fetch weather for that location");
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : "Could not fetch weather for that location");
     } finally {
       setWeatherLoading(false);
     }
@@ -91,6 +107,7 @@ export function PredictionForm({ submitLabel, defaultSample = DEFAULT_SAMPLE }: 
         potassium: parseFloat(formData.potassium),
         ph_level: parseFloat(formData.ph_level),
         temperature: parseFloat(formData.temperature),
+        humidity: parseFloat(formData.humidity),
         rainfall: parseFloat(formData.rainfall),
         soil_moisture: parseFloat(formData.soil_moisture),
         previous_crop: formData.previous_crop.trim() || null,
@@ -98,9 +115,9 @@ export function PredictionForm({ submitLabel, defaultSample = DEFAULT_SAMPLE }: 
 
       toast.success("Prediction generated successfully");
       navigate(`/results/${prediction.input.id}`);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Prediction error:", error);
-      toast.error(error?.message || "Failed to generate prediction");
+      toast.error(error instanceof Error ? error.message : "Failed to generate prediction");
     } finally {
       setLoading(false);
     }
@@ -242,14 +259,28 @@ export function PredictionForm({ submitLabel, defaultSample = DEFAULT_SAMPLE }: 
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="rainfall">Rainfall (mm)</Label>
+            <Label htmlFor="humidity">Relative Humidity (%)</Label>
+            <Input
+              id="humidity"
+              type="number"
+              step="0.1"
+              min="0"
+              max="100"
+              placeholder="e.g., 65"
+              required
+              value={formData.humidity}
+              onChange={(e) => setFormData({ ...formData, humidity: e.target.value })}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="rainfall">Monthly Rainfall (mm)</Label>
             <Input
               id="rainfall"
               type="number"
               step="0.1"
               min="0"
               max="2000"
-              placeholder="e.g., 180"
+              placeholder="e.g., 180 per month"
               required
               value={formData.rainfall}
               onChange={(e) => setFormData({ ...formData, rainfall: e.target.value })}

@@ -89,7 +89,7 @@
     }
   },
   "dashboard": {
-    "welcome": "AgriAdvisor मध्ये आपले स्वागत आहे",
+    "welcome": "KrishiMitra मध्ये आपले स्वागत आहे",
     "subtitle": "तुमचा एआय शेती सोबती",
     "quickActions": "जलद कृती",
     "recentPredictions": "नुकतेच केलेले अंदाज",
@@ -199,7 +199,7 @@
   },
   "auth": {
     "title": "परत स्वागत आहे",
-    "subtitle": "तुमच्या AgriAdvisor खात्यात साइन इन करा",
+    "subtitle": "तुमच्या KrishiMitra खात्यात साइन इन करा",
     "email": "ईमेल",
     "password": "पासवर्ड",
     "signIn": "साइन इन",

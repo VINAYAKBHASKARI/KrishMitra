@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { rankCropRecommendations } from "../_shared/crop-recommendations.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -13,6 +14,26 @@ serve(async (req) => {
   }
 
   try {
+    const accessToken = req.headers.get("Authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
+    if (!accessToken) {
+      return new Response(JSON.stringify({ success: false, error: "Authentication required" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 401,
+      });
+    }
+
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!supabaseUrl || !supabaseKey) throw new Error("Supabase function credentials are not configured.");
+    const supabase = createClient(supabaseUrl, supabaseKey);
+    const { data: { user }, error: authError } = await supabase.auth.getUser(accessToken);
+    if (authError || !user) {
+      return new Response(JSON.stringify({ success: false, error: "Authentication required" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 401,
+      });
+    }
+
     const {
       input_id,
       nitrogen,
@@ -20,38 +41,44 @@ serve(async (req) => {
       potassium,
       ph_level,
       temperature,
+      humidity,
       rainfall,
       previous_crop,
       soil_moisture,
     } = await req.json();
 
+    if (typeof input_id !== "string" || !input_id) {
+      return new Response(JSON.stringify({ success: false, error: "A valid input_id is required" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 400,
+      });
+    }
+
+    const { data: input, error: inputError } = await supabase
+      .from("agri_inputs")
+      .select("user_id")
+      .eq("id", input_id)
+      .maybeSingle();
+    if (inputError) throw inputError;
+    if (!input || input.user_id !== user.id) {
+      return new Response(JSON.stringify({ success: false, error: "Input not found" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 404,
+      });
+    }
+
     console.log("Processing prediction for input:", input_id);
 
-    // Create Supabase client
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseKey);
-
-    // ML Model Logic (Simplified rule-based system for demo)
-    // In production, this would call actual ML models or APIs
-    
-    // Crop Recommendation Logic
-    let best_crop = "Rice";
-    if (nitrogen > 80 && rainfall > 150 && temperature > 25) {
-      best_crop = "Rice";
-    } else if (phosphorus > 40 && potassium > 40 && ph_level < 7) {
-      best_crop = "Wheat";
-    } else if (nitrogen > 60 && temperature > 20 && temperature < 30) {
-      best_crop = "Maize";
-    } else if (ph_level > 6.5 && soil_moisture > 50) {
-      best_crop = "Cotton";
-    } else if (nitrogen < 50 && rainfall < 100) {
-      best_crop = "Millets";
-    } else if (potassium > 50 && temperature > 28) {
-      best_crop = "Sugarcane";
-    } else {
-      best_crop = "Pulses";
-    }
+    const crop_recommendations = rankCropRecommendations({
+      nitrogen,
+      phosphorus,
+      potassium,
+      ph_level,
+      temperature,
+      humidity,
+      rainfall,
+    });
+    const best_crop = crop_recommendations[0]?.crop ?? "Pulses";
 
     // Yield Prediction (simplified formula)
     const base_yield = 3000;
@@ -115,7 +142,7 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({
         success: true,
-        data: result,
+        data: { ...result, crop_recommendations },
       }),
       {
         headers: { ...corsHeaders, "Content-Type": "application/json" },

@@ -89,7 +89,7 @@
     }
   },
   "dashboard": {
-    "welcome": "AgriAdvisor에 오신 것을 환영합니다",
+    "welcome": "KrishiMitra에 오신 것을 환영합니다",
     "subtitle": "AI 기반 농업 동반자",
     "quickActions": "빠른 작업",
     "recentPredictions": "최근 예측",
@@ -190,7 +190,7 @@
   },
   "auth": {
     "title": "다시 오신 것을 환영합니다",
-    "subtitle": "AgriAdvisor 계정에 로그인하세요",
+    "subtitle": "KrishiMitra 계정에 로그인하세요",
     "email": "이메일",
     "password": "비밀번호",
     "signIn": "로그인",

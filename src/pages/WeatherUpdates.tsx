@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -21,36 +21,42 @@ import { toast } from "sonner";
 import { fetchWeatherByCity, getFarmingRecommendations, type WeatherData } from "@/lib/weather";
 import { loadProfile } from "@/lib/local-profile";
 import { useTranslation } from "react-i18next";
+import { useAuth } from "@/auth/AuthContext";
 
 const QUICK_CITIES = ["Bengaluru", "Pune", "Hyderabad", "New Delhi", "Mumbai", "Chennai"];
 
 export default function WeatherUpdates() {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const [location, setLocation] = useState("");
   const [loading, setLoading] = useState(false);
   const [weather, setWeather] = useState<WeatherData | null>(null);
 
-  const fetchWeather = async (city: string, silent = false) => {
+  const fetchWeather = useCallback(async (city: string, silent = false) => {
     setLoading(true);
     try {
       const data = await fetchWeatherByCity(city);
       setWeather(data);
       setLocation(city);
       if (!silent) toast.success(`Loaded weather for ${data.location}`);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Weather fetch error:", error);
-      toast.error(error.message || t("common.error"));
+      toast.error(error instanceof Error ? error.message : t("common.error"));
     } finally {
       setLoading(false);
     }
-  };
+  }, [t]);
 
   useEffect(() => {
-    const savedLocation = loadProfile().farm_location?.trim();
-    if (savedLocation) {
-      fetchWeather(savedLocation.split(",")[0].trim(), true);
+    if (!user) return;
+    try {
+      const savedLocation = loadProfile(user.id).farm_location.trim();
+      if (savedLocation) fetchWeather(savedLocation.split(",")[0].trim(), true);
+    } catch (error) {
+      console.error("Could not load the saved farm location:", error);
+      toast.error("Could not load your saved farm location");
     }
-  }, []);
+  }, [fetchWeather, user]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

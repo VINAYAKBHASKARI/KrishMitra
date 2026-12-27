@@ -9,11 +9,14 @@ import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { loadProfile, saveProfile } from "@/lib/local-profile";
 import { fetchPredictionStats } from "@/lib/dashboard-data";
+import { useAuth } from "@/auth/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 
 const Profile = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState("");
@@ -25,15 +28,24 @@ const Profile = () => {
   });
 
   useEffect(() => {
-    const data = loadProfile();
-    setProfile({
-      full_name: data.full_name,
-      farm_location: data.farm_location,
-      farm_size: data.farm_size,
+    if (!user) return;
+    try {
+      const data = loadProfile(user.id);
+      setProfile({
+        full_name: data.full_name || user.user_metadata.full_name || "",
+        farm_location: data.farm_location,
+        farm_size: data.farm_size,
+      });
+      setAvatarUrl(data.avatar_url);
+    } catch (error) {
+      console.error("Could not load farmer profile:", error);
+      toast.error("Could not load your profile");
+    }
+    fetchPredictionStats().then((stats) => setTotalPredictions(stats.totalPredictions)).catch((error: unknown) => {
+      console.error("Could not load profile prediction count:", error);
+      toast.error("Could not load your prediction count");
     });
-    setAvatarUrl(data.avatar_url);
-    fetchPredictionStats().then((stats) => setTotalPredictions(stats.totalPredictions)).catch(() => {});
-  }, []);
+  }, [user]);
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     try {
@@ -54,10 +66,11 @@ const Profile = () => {
       });
 
       setAvatarUrl(dataUrl);
-      saveProfile({ avatar_url: dataUrl });
+      if (!user) throw new Error("Sign in to update your profile.");
+      saveProfile(user.id, { avatar_url: dataUrl });
       toast.success("Profile photo updated");
-    } catch (error: any) {
-      toast.error(error?.message || "Failed to upload photo");
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : "Failed to upload photo");
     } finally {
       setUploading(false);
       e.target.value = "";
@@ -65,16 +78,27 @@ const Profile = () => {
   };
 
   const handleRemoveAvatar = () => {
-    setAvatarUrl("");
-    saveProfile({ avatar_url: "" });
-    toast.success("Profile photo removed");
+    if (!user) return;
+    try {
+      saveProfile(user.id, { avatar_url: "" });
+      setAvatarUrl("");
+      toast.success("Profile photo removed");
+    } catch (error) {
+      console.error("Could not remove profile photo:", error);
+      toast.error(error instanceof Error ? error.message : "Could not remove profile photo");
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     try {
-      saveProfile({
+      if (!user) throw new Error("Sign in to update your profile.");
+      const { error } = await supabase.auth.updateUser({
+        data: { full_name: profile.full_name.trim() },
+      });
+      if (error) throw error;
+      saveProfile(user.id, {
         full_name: profile.full_name.trim(),
         farm_location: profile.farm_location.trim(),
         farm_size: profile.farm_size.trim(),
@@ -123,6 +147,17 @@ const Profile = () => {
             <div>
               <p className="text-xs text-muted-foreground">Saved Predictions</p>
               <p className="font-semibold text-sm">{totalPredictions}</p>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="shadow-soft">
+          <CardContent className="p-4 flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-accent/10">
+              <User className="h-5 w-5 text-accent" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs text-muted-foreground">Signed-in account</p>
+              <p className="font-semibold text-sm truncate">{user?.email || "No email available"}</p>
             </div>
           </CardContent>
         </Card>

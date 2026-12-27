@@ -1,1 +1,7 @@
 project_id = "defurrurcwefokbbbknz"
+
+[functions.agri-chat]
+verify_jwt = true
+
+[functions.predict-agriculture]
+verify_jwt = true

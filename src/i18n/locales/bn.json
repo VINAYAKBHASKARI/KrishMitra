@@ -89,7 +89,7 @@
     }
   },
   "dashboard": {
-    "welcome": "AgriAdvisor এ স্বাগতম",
+    "welcome": "KrishiMitra এ স্বাগতম",
     "subtitle": "আপনার এআই-চালিত কৃষিকাজের সঙ্গী",
     "quickActions": "দ্রুত পদক্ষেপ",
     "recentPredictions": "সাম্প্রতিক পূর্বাভাস",
@@ -199,7 +199,7 @@
   },
   "auth": {
     "title": "স্বাগতম",
-    "subtitle": "AgriAdvisor-এ সাইন ইন করুন",
+    "subtitle": "KrishiMitra-এ সাইন ইন করুন",
     "email": "ইমেল",
     "password": "পাসওয়ার্ড",
     "signIn": "সাইন ইন",

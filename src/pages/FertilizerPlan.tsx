@@ -25,6 +25,7 @@ export default function FertilizerPlan() {
           potassium: "38",
           ph_level: "5.7",
           temperature: "25",
+          humidity: "60",
           rainfall: "130",
           soil_moisture: "50",
           previous_crop: "Maize",

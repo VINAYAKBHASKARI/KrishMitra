@@ -19,6 +19,7 @@ import {
 import { toast } from "sonner";
 import { generateAgriChatReply } from "@/lib/agri-chat-engine";
 import { fetchPredictionHistory } from "@/lib/dashboard-data";
+import { useAuth } from "@/auth/AuthContext";
 
 interface Message {
   role: "user" | "assistant";
@@ -28,7 +29,7 @@ interface Message {
 const INITIAL_MESSAGE: Message = {
   role: "assistant",
   content:
-    "Hello! I'm your **AgriAdvisor AI Assistant**. I can analyze your saved soil predictions, recommend crops, diagnose nutrient deficiencies, suggest organic pest control, and help with irrigation and planting schedules.\n\nWhat would you like to work on today?",
+    "Hello! I'm your **KrishiMitra AI Assistant**. I can analyze your saved soil predictions, recommend crops, diagnose nutrient deficiencies, suggest organic pest control, and help with irrigation and planting schedules.\n\nWhat would you like to work on today?",
 };
 
 const QUICK_QUESTIONS = [
@@ -58,6 +59,7 @@ const renderFormattedText = (text: string) => {
 };
 
 export default function AgriChat() {
+  const { user } = useAuth();
   const [messages, setMessages] = useState<Message[]>([INITIAL_MESSAGE]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -66,7 +68,10 @@ export default function AgriChat() {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    fetchPredictionHistory().then((items) => setSavedCount(items.length)).catch(() => {});
+    fetchPredictionHistory().then((items) => setSavedCount(items.length)).catch((error: unknown) => {
+      console.error("Could not load chat prediction count:", error);
+      toast.error("Could not load your saved prediction count");
+    });
   }, []);
 
   useEffect(() => {
@@ -76,13 +81,17 @@ export default function AgriChat() {
   const sendMessage = async (rawMessage: string) => {
     const userMessage = rawMessage.trim();
     if (!userMessage || isLoading) return;
+    if (!user) {
+      toast.error("Sign in to use the farming assistant.");
+      return;
+    }
 
     setInput("");
     setMessages((prev) => [...prev, { role: "user", content: userMessage }]);
     setIsLoading(true);
 
     try {
-      const reply = await generateAgriChatReply(userMessage);
+      const reply = await generateAgriChatReply(userMessage, user.id);
       // Short subtle delay for a responsive conversational feel
       await new Promise((resolve) => setTimeout(resolve, 260));
       setMessages((prev) => [...prev, { role: "assistant", content: reply }]);

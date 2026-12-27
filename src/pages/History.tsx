@@ -27,18 +27,23 @@ const History = () => {
     try {
       const data = await fetchPredictionHistory();
       setHistory(data);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Fetch error:", error);
-      toast.error("Failed to load history");
+      toast.error(error instanceof Error ? error.message : "Failed to load history");
     } finally {
       setLoading(false);
     }
   };
 
   const handleDelete = async (id: string) => {
-    await deletePrediction(id);
-    setHistory((prev) => prev.filter((item) => item.input.id !== id));
-    toast.success("Prediction deleted");
+    try {
+      await deletePrediction(id);
+      setHistory((prev) => prev.filter((item) => item.input.id !== id));
+      toast.success("Prediction deleted");
+    } catch (error) {
+      console.error("Could not delete prediction:", error);
+      toast.error(error instanceof Error ? error.message : "Could not delete prediction");
+    }
   };
 
   const crops = useMemo(() => {

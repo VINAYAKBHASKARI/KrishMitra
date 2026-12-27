@@ -25,6 +25,7 @@ export default function CropRecommendation() {
           potassium: "44",
           ph_level: "6.4",
           temperature: "27",
+          humidity: "70",
           rainfall: "210",
           soil_moisture: "65",
           previous_crop: "Pulses",

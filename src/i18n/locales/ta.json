@@ -89,7 +89,7 @@
     }
   },
   "dashboard": {
-    "welcome": "AgriAdvisor-க்கு நல்வரவு",
+    "welcome": "KrishiMitra-க்கு நல்வரவு",
     "subtitle": "உங்கள் ஏஐ-இயங்கும் விவசாயத் துணை",
     "quickActions": "விரைவான செயல்கள்",
     "recentPredictions": "சமீபத்திய கணிப்புகள்",
@@ -200,7 +200,7 @@
   },
   "auth": {
     "title": "மீண்டும் வருக",
-    "subtitle": "உங்கள் AgriAdvisor கணக்கில் உள்நுழைக",
+    "subtitle": "உங்கள் KrishiMitra கணக்கில் உள்நுழைக",
     "email": "மின்னஞ்சல்",
     "password": "கடவுச்சொல்",
     "signIn": "உள்நுழைக",

@@ -89,7 +89,7 @@
     }
   },
   "dashboard": {
-    "welcome": "Willkommen bei AgriAdvisor",
+    "welcome": "Willkommen bei KrishiMitra",
     "subtitle": "Ihr KI-gestützter Landwirtschaftsbegleiter",
     "quickActions": "Schnellaktionen",
     "recentPredictions": "Letzte Vorhersagen",
@@ -190,7 +190,7 @@
   },
   "auth": {
     "title": "Willkommen zurück",
-    "subtitle": "In Ihr AgriAdvisor-Konto anmelden",
+    "subtitle": "In Ihr KrishiMitra-Konto anmelden",
     "email": "E-Mail",
     "password": "Passwort",
     "signIn": "Anmelden",

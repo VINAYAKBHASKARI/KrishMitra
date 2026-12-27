@@ -13,58 +13,68 @@ serve(async (req) => {
 
   try {
     const { messages } = await req.json();
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.match(/^Bearer\s+\S+$/i)) {
+      return new Response(JSON.stringify({ error: "Authentication required" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 401,
+      });
+    }
+
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
-    // Get authorization header for Supabase queries
-    const authHeader = req.headers.get("Authorization");
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const supabaseKey = Deno.env.get("SUPABASE_ANON_KEY");
+    if (!supabaseUrl || !supabaseKey) throw new Error("Supabase function credentials are not configured.");
     const supabase = createClient(supabaseUrl, supabaseKey, {
-      global: { headers: { Authorization: authHeader! } },
+      global: { headers: { Authorization: authHeader } },
     });
+    const { data: userData, error: authError } = await supabase.auth.getUser();
+    if (authError || !userData.user) {
+      return new Response(JSON.stringify({ error: "Authentication required" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 401,
+      });
+    }
 
     // Get user's recent agricultural inputs for context
     let userContext = "";
-    try {
-      const { data: userData } = await supabase.auth.getUser();
-      if (userData?.user) {
-        const { data: inputs } = await supabase
-          .from("agri_inputs")
-          .select("*")
-          .eq("user_id", userData.user.id)
-          .order("created_at", { ascending: false })
-          .limit(5);
+    const { data: inputs, error: inputsError } = await supabase
+      .from("agri_inputs")
+      .select("*")
+      .eq("user_id", userData.user.id)
+      .order("created_at", { ascending: false })
+      .limit(5);
+    if (inputsError) throw inputsError;
 
-        const { data: results } = await supabase
-          .from("agri_results")
-          .select("*, agri_inputs(*)")
-          .order("created_at", { ascending: false })
-          .limit(3);
+    const { data: results, error: resultsError } = await supabase
+      .from("agri_results")
+      .select("*, agri_inputs!inner(*)")
+      .eq("agri_inputs.user_id", userData.user.id)
+      .order("created_at", { ascending: false })
+      .limit(3);
+    if (resultsError) throw resultsError;
 
-        if (inputs && inputs.length > 0) {
-          userContext += "\n\nUser's Recent Agricultural Data:\n";
-          inputs.forEach((input, i) => {
-            userContext += `\nEntry ${i + 1} (${new Date(input.created_at).toLocaleDateString()}):\n`;
-            userContext += `- Soil: N=${input.nitrogen}, P=${input.phosphorus}, K=${input.potassium}, pH=${input.ph_level}\n`;
-            userContext += `- Weather: Temp=${input.temperature}°C, Rainfall=${input.rainfall}mm\n`;
-            userContext += `- Soil Moisture: ${input.soil_moisture}%\n`;
-            if (input.previous_crop) userContext += `- Previous Crop: ${input.previous_crop}\n`;
-          });
-        }
+    if (inputs && inputs.length > 0) {
+      userContext += "\n\nUser's Recent Agricultural Data:\n";
+      inputs.forEach((input, i) => {
+        userContext += `\nEntry ${i + 1} (${new Date(input.created_at).toLocaleDateString()}):\n`;
+        userContext += `- Soil: N=${input.nitrogen}, P=${input.phosphorus}, K=${input.potassium}, pH=${input.ph_level}\n`;
+        userContext += `- Weather: Temp=${input.temperature}°C, Rainfall=${input.rainfall}mm\n`;
+        userContext += `- Soil Moisture: ${input.soil_moisture}%\n`;
+        if (input.previous_crop) userContext += `- Previous Crop: ${input.previous_crop}\n`;
+      });
+    }
 
-        if (results && results.length > 0) {
-          userContext += "\n\nUser's Recent Predictions:\n";
-          results.forEach((result, i) => {
-            userContext += `\nPrediction ${i + 1} (${new Date(result.created_at).toLocaleDateString()}):\n`;
-            userContext += `- Recommended Crop: ${result.best_crop}\n`;
-            userContext += `- Expected Yield: ${result.yield_prediction} kg/ha\n`;
-            userContext += `- Fertilizer Plan: ${result.fertilizer_plan}\n`;
-          });
-        }
-      }
-    } catch (error) {
-      console.error("Error fetching user context:", error);
+    if (results && results.length > 0) {
+      userContext += "\n\nUser's Recent Predictions:\n";
+      results.forEach((result, i) => {
+        userContext += `\nPrediction ${i + 1} (${new Date(result.created_at).toLocaleDateString()}):\n`;
+        userContext += `- Recommended Crop: ${result.best_crop}\n`;
+        userContext += `- Expected Yield: ${result.yield_prediction} kg/ha\n`;
+        userContext += `- Fertilizer Plan: ${result.fertilizer_plan}\n`;
+      });
     }
 
     // Enhanced system prompt with agricultural expertise

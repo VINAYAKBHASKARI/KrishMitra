@@ -25,6 +25,7 @@ export default function YieldPrediction() {
           potassium: "48",
           ph_level: "6.6",
           temperature: "24",
+          humidity: "55",
           rainfall: "145",
           soil_moisture: "58",
           previous_crop: "Wheat",

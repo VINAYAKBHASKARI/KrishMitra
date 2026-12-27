@@ -89,7 +89,7 @@
     }
   },
   "dashboard": {
-    "welcome": "AgriAdvisorへようこそ",
+    "welcome": "KrishiMitraへようこそ",
     "subtitle": "AIパワードの農業コンパニオン",
     "quickActions": "クイックアクション",
     "recentPredictions": "最近の予測",
@@ -190,7 +190,7 @@
   },
   "auth": {
     "title": "おかえりなさい",
-    "subtitle": "AgriAdvisorアカウントにサインイン",
+    "subtitle": "KrishiMitraアカウントにサインイン",
     "email": "メール",
     "password": "パスワード",
     "signIn": "サインイン",

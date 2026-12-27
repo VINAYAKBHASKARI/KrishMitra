@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,6 +14,8 @@ import {
   CheckCircle2,
   AlertTriangle,
 } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
+import { rankCropRecommendations } from "@/lib/crop-recommendations";
 import {
   BarChart,
   Bar,
@@ -39,11 +41,7 @@ const Results = () => {
   const [input, setInput] = useState<AgriInputRecord | null>(null);
   const [result, setResult] = useState<AgriResultRecord | null>(null);
 
-  useEffect(() => {
-    fetchData();
-  }, [id]);
-
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     setLoading(true);
     try {
       const data = id ? await fetchPredictionDetail(id) : await fetchLatestPredictionDetail();
@@ -54,19 +52,23 @@ const Results = () => {
       }
       setInput(data.input);
       setResult(data.result);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Fetch error:", error);
-      toast.error("Failed to load results");
+      toast.error(error instanceof Error ? error.message : "Failed to load results");
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
+
+  useEffect(() => {
+    void fetchData();
+  }, [fetchData]);
 
   const handleExport = () => {
     if (!input || !result) return;
 
     const content = `
-AgriAdvisor — Prediction Report
+KrishiMitra — Prediction Report
 Generated: ${new Date(input.created_at).toLocaleString()}
 
 === INPUT DATA ===
@@ -75,12 +77,14 @@ Phosphorus (P): ${input.phosphorus} kg/ha
 Potassium (K): ${input.potassium} kg/ha
 pH Level: ${input.ph_level}
 Temperature: ${input.temperature}°C
+Humidity: ${input.humidity ?? "N/A"}%
 Rainfall: ${input.rainfall} mm
 Soil Moisture: ${input.soil_moisture}%
 Previous Crop: ${input.previous_crop || "N/A"}
 
 === RECOMMENDATIONS ===
 Best Crop: ${result.best_crop}
+Top Crop Recommendations: ${(result.crop_recommendations ?? []).map((item, index) => `${index + 1}. ${item.crop} — ${item.score}%`).join("; ")}
 Expected Yield: ${result.yield_prediction.toLocaleString()} kg/ha
 Fertilizer Plan: ${result.fertilizer_plan}
     `.trim();
@@ -89,7 +93,7 @@ Fertilizer Plan: ${result.fertilizer_plan}
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `agriadvisor-report-${new Date(input.created_at).toISOString().split("T")[0]}.txt`;
+    a.download = `krishimitra-report-${new Date(input.created_at).toISOString().split("T")[0]}.txt`;
     a.click();
     URL.revokeObjectURL(url);
 
@@ -154,6 +158,7 @@ Fertilizer Plan: ${result.fertilizer_plan}
     { nutrient: "Phosphorus (P)", Current: input.phosphorus, Target: 45 },
     { nutrient: "Potassium (K)", Current: input.potassium, Target: 45 },
   ];
+  const cropRecommendations = result.crop_recommendations ?? rankCropRecommendations(input);
 
   return (
     <div className="container mx-auto p-4 sm:p-6 max-w-6xl space-y-6">
@@ -246,6 +251,52 @@ Fertilizer Plan: ${result.fertilizer_plan}
         </Card>
       </div>
 
+      <Card className="shadow-soft">
+        <CardHeader>
+          <CardTitle className="text-base">Top 5 Crop Recommendations</CardTitle>
+          <CardDescription>
+            Weighted score: NPK 35%, pH 15%, temperature 20%, humidity 10%, rainfall 20%. Crop-specific optimal ranges determine each component; scores are suitability estimates, not yield guarantees.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {cropRecommendations.map((recommendation, index) => (
+            <Card key={recommendation.crop} className="border-primary/15 bg-card">
+              <CardHeader className="pb-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <Badge variant="secondary" className="mb-2">Rank #{index + 1}</Badge>
+                    <CardTitle className="text-lg">{recommendation.crop}</CardTitle>
+                  </div>
+                  <span className="shrink-0 text-xl font-bold text-primary">
+                    {recommendation.score}<span className="text-sm">%</span>
+                  </span>
+                </div>
+                <Progress
+                  value={recommendation.score}
+                  aria-label={`${recommendation.crop} suitability: ${recommendation.score}%`}
+                  className="h-2"
+                />
+                <CardDescription>{recommendation.description}</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3 text-xs">
+                <div>
+                  <p className="font-semibold text-foreground">Soil suitability</p>
+                  <p className="mt-0.5 text-muted-foreground">{recommendation.soilSuitability}</p>
+                </div>
+                <div>
+                  <p className="font-semibold text-foreground">Climate suitability</p>
+                  <p className="mt-0.5 text-muted-foreground">{recommendation.climateSuitability}</p>
+                </div>
+                <div>
+                  <p className="font-semibold text-foreground">Expected growing conditions</p>
+                  <p className="mt-0.5 text-muted-foreground">{recommendation.expectedConditions}</p>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </CardContent>
+      </Card>
+
       {/* NPK Comparison Chart + Soil Health */}
       <div className="grid gap-5 lg:grid-cols-3">
         <Card className="lg:col-span-2 shadow-soft">
@@ -277,6 +328,16 @@ Fertilizer Plan: ${result.fertilizer_plan}
             {[
               { label: "Soil pH", value: `${input.ph_level}`, status: phStatus },
               { label: "Soil Moisture", value: `${input.soil_moisture}%`, status: moistureStatus },
+              {
+                label: "Humidity",
+                value: input.humidity === undefined ? "N/A" : `${input.humidity}%`,
+                status:
+                  input.humidity === undefined
+                    ? { label: "Not recorded", ok: false }
+                    : input.humidity >= 40 && input.humidity <= 80
+                    ? { label: "Moderate", ok: true }
+                    : { label: "Monitor", ok: false },
+              },
               {
                 label: "Temperature",
                 value: `${input.temperature}°C`,
@@ -350,6 +411,10 @@ Fertilizer Plan: ${result.fertilizer_plan}
             <div className="p-3 rounded-lg bg-muted/30">
               <p className="text-xs text-muted-foreground">Temperature</p>
               <p className="text-lg font-semibold mt-0.5">{input.temperature}°C</p>
+            </div>
+            <div className="p-3 rounded-lg bg-muted/30">
+              <p className="text-xs text-muted-foreground">Relative Humidity</p>
+              <p className="text-lg font-semibold mt-0.5">{input.humidity === undefined ? "N/A" : `${input.humidity}%`}</p>
             </div>
             <div className="p-3 rounded-lg bg-muted/30">
               <p className="text-xs text-muted-foreground">Rainfall</p>

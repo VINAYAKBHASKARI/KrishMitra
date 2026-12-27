@@ -89,7 +89,7 @@
     }
   },
   "dashboard": {
-    "welcome": "Добро пожаловать в AgriAdvisor",
+    "welcome": "Добро пожаловать в KrishiMitra",
     "subtitle": "Ваш сельскохозяйственный помощник на базе ИИ",
     "quickActions": "Быстрые действия",
     "recentPredictions": "Последние прогнозы",
@@ -190,7 +190,7 @@
   },
   "auth": {
     "title": "С возвращением",
-    "subtitle": "Войдите в свой аккаунт AgriAdvisor",
+    "subtitle": "Войдите в свой аккаунт KrishiMitra",
     "email": "Email",
     "password": "Пароль",
     "signIn": "Войти",

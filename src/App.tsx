@@ -27,6 +27,9 @@ import Settings from "./pages/Settings";
 import Profile from "./pages/Profile";
 import AgriChat from "./pages/AgriChat";
 import NotFound from "./pages/NotFound";
+import AuthPage from "./auth/AuthPage";
+import { AuthProvider } from "./auth/AuthProvider";
+import { ProtectedRoute } from "./auth/ProtectedRoute";
 
 const queryClient = new QueryClient();
 
@@ -50,7 +53,7 @@ const AppTopBar = () => {
   const { pathname } = useLocation();
   const { t } = useTranslation();
   const entry = ROUTE_TITLES.find((r) => r.match(pathname));
-  const title = entry ? t(entry.key, entry.fallback) : "AgriAdvisor";
+  const title = entry ? t(entry.key, entry.fallback) : "KrishiMitra";
 
   return (
     <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b bg-background/85 px-4 backdrop-blur-md">
@@ -89,36 +92,48 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => (
   </SidebarProvider>
 );
 
+const ProtectedAppRoute = ({ children }: { children: React.ReactNode }) => (
+  <ProtectedRoute>
+    <AppLayout>{children}</AppLayout>
+  </ProtectedRoute>
+);
+
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <FloatingLanguageButton />
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="/auth" element={<Navigate to="/dashboard" replace />} />
-          <Route path="/about" element={<Navigate to="/dashboard" replace />} />
-          <Route path="/dashboard" element={<AppLayout><Dashboard /></AppLayout>} />
-          <Route path="/crop-recommendation" element={<AppLayout><CropRecommendation /></AppLayout>} />
-          <Route path="/yield-prediction" element={<AppLayout><YieldPrediction /></AppLayout>} />
-          <Route path="/fertilizer-plan" element={<AppLayout><FertilizerPlan /></AppLayout>} />
-          <Route path="/new-prediction" element={<AppLayout><NewPrediction /></AppLayout>} />
-          <Route path="/results" element={<AppLayout><Results /></AppLayout>} />
-          <Route path="/results/:id" element={<AppLayout><Results /></AppLayout>} />
-          <Route path="/history" element={<AppLayout><History /></AppLayout>} />
-          <Route path="/weather" element={<AppLayout><WeatherUpdates /></AppLayout>} />
-          <Route path="/smart-tips" element={<AppLayout><SmartTips /></AppLayout>} />
-          <Route path="/chat" element={<AppLayout><AgriChat /></AppLayout>} />
-          <Route path="/map" element={<AppLayout><MapView /></AppLayout>} />
-          <Route path="/settings" element={<AppLayout><Settings /></AppLayout>} />
-          <Route path="/profile" element={<AppLayout><Profile /></AppLayout>} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
-    </TooltipProvider>
-  </QueryClientProvider>
+  <AuthProvider>
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <FloatingLanguageButton />
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<Index />} />
+            <Route path="/auth" element={<Navigate to="/login" replace />} />
+            <Route path="/login" element={<AuthPage />} />
+            <Route path="/signup" element={<AuthPage />} />
+            <Route path="/forgot-password" element={<AuthPage />} />
+            <Route path="/reset-password" element={<AuthPage />} />
+            <Route path="/about" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/dashboard" element={<ProtectedAppRoute><Dashboard /></ProtectedAppRoute>} />
+            <Route path="/crop-recommendation" element={<ProtectedAppRoute><CropRecommendation /></ProtectedAppRoute>} />
+            <Route path="/yield-prediction" element={<ProtectedAppRoute><YieldPrediction /></ProtectedAppRoute>} />
+            <Route path="/fertilizer-plan" element={<ProtectedAppRoute><FertilizerPlan /></ProtectedAppRoute>} />
+            <Route path="/new-prediction" element={<ProtectedAppRoute><NewPrediction /></ProtectedAppRoute>} />
+            <Route path="/results" element={<ProtectedAppRoute><Results /></ProtectedAppRoute>} />
+            <Route path="/results/:id" element={<ProtectedAppRoute><Results /></ProtectedAppRoute>} />
+            <Route path="/history" element={<ProtectedAppRoute><History /></ProtectedAppRoute>} />
+            <Route path="/weather" element={<ProtectedAppRoute><WeatherUpdates /></ProtectedAppRoute>} />
+            <Route path="/smart-tips" element={<ProtectedAppRoute><SmartTips /></ProtectedAppRoute>} />
+            <Route path="/chat" element={<ProtectedAppRoute><AgriChat /></ProtectedAppRoute>} />
+            <Route path="/map" element={<ProtectedAppRoute><MapView /></ProtectedAppRoute>} />
+            <Route path="/settings" element={<ProtectedAppRoute><Settings /></ProtectedAppRoute>} />
+            <Route path="/profile" element={<ProtectedAppRoute><Profile /></ProtectedAppRoute>} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </BrowserRouter>
+      </TooltipProvider>
+    </QueryClientProvider>
+  </AuthProvider>
 );
 
 export default App;

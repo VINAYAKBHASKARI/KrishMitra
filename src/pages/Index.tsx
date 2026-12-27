@@ -18,10 +18,13 @@ import {
 import { useTranslation } from "react-i18next";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { useAuth } from "@/auth/AuthContext";
 
 const Index = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const { user } = useAuth();
+  const dashboardPath = user ? "/dashboard" : "/signup";
 
   const stats = [
     { value: "50K+", label: t("home.stats.farmers") },
@@ -100,7 +103,7 @@ const Index = () => {
               <Sprout className="h-5 w-5 text-primary-foreground" />
             </div>
             <div>
-              <span className="text-lg font-bold tracking-tight block leading-none">AgriAdvisor</span>
+              <span className="text-lg font-bold tracking-tight block leading-none">KrishiMitra</span>
               <span className="hidden sm:block text-[11px] text-muted-foreground mt-0.5">
                 Smart Agriculture Platform
               </span>
@@ -133,10 +136,20 @@ const Index = () => {
           <div className="flex items-center gap-1.5 sm:gap-2">
             <LanguageSelector />
             <ThemeToggle />
-            <Button onClick={() => navigate("/dashboard")} size="sm" className="gap-1.5 ml-1">
-              <span>{t("nav.dashboard")}</span>
-              <ArrowRight className="h-4 w-4" />
-            </Button>
+            {user ? (
+              <Button onClick={() => navigate("/dashboard")} size="sm" className="gap-1.5 ml-1">
+                <span>{t("nav.dashboard")}</span>
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            ) : (
+              <>
+                <Button variant="ghost" size="sm" onClick={() => navigate("/login")}>Sign in</Button>
+                <Button onClick={() => navigate("/signup")} size="sm" className="gap-1.5">
+                  Get started
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -157,7 +170,7 @@ const Index = () => {
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Button
               size="lg"
-              onClick={() => navigate("/dashboard")}
+              onClick={() => navigate(dashboardPath)}
               className="shadow-medium hover:shadow-strong transition-smooth gap-2 px-7"
             >
               Open Dashboard
@@ -279,10 +292,10 @@ const Index = () => {
               </p>
               <Button
                 size="lg"
-                onClick={() => navigate("/dashboard")}
+                onClick={() => navigate(dashboardPath)}
                 className="shadow-medium gap-2 px-8"
               >
-                Launch AgriAdvisor
+                Launch KrishiMitra
                 <ArrowRight className="h-4 w-4" />
               </Button>
             </CardContent>
@@ -295,9 +308,9 @@ const Index = () => {
         <div className="container mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-muted-foreground">
           <div className="flex items-center gap-2 font-semibold text-foreground">
             <Sprout className="h-4 w-4 text-primary" />
-            AgriAdvisor
+            KrishiMitra
           </div>
-          <p className="text-xs text-center">© 2026 AgriAdvisor. Precision Farming &amp; Agronomy Platform.</p>
+          <p className="text-xs text-center">© 2026 KrishiMitra. Precision Farming &amp; Agronomy Platform.</p>
           <div className="flex items-center gap-4 text-xs">
             <button type="button" onClick={() => navigate("/dashboard")} className="hover:text-foreground">
               Dashboard

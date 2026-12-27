@@ -79,7 +79,7 @@
       "subtitle": "Join farmers using AI to make smarter decisions and increase their yields",
       "button": "Get Started Free"
     },
-    "footer": "© 2026 AgriAdvisor. Precision Farming & Agronomy Platform.",
+    "footer": "© 2026 KrishiMitra. Precision Farming & Agronomy Platform.",
     "trustedBy": "Trusted by Farmers Across India",
     "stats": {
       "farmers": "Active Farmers",
@@ -89,7 +89,7 @@
     }
   },
   "dashboard": {
-    "welcome": "Welcome to AgriAdvisor",
+    "welcome": "Welcome to KrishiMitra",
     "subtitle": "Your AI-powered farming companion",
     "quickActions": "Quick Actions",
     "recentPredictions": "Recent Predictions",
@@ -206,7 +206,7 @@
   },
   "auth": {
     "title": "Welcome Back",
-    "subtitle": "Sign in to your AgriAdvisor account",
+    "subtitle": "Sign in to your KrishiMitra account",
     "email": "Email",
     "password": "Password",
     "signIn": "Sign In",

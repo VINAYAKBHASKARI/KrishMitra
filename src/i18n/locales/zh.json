@@ -89,7 +89,7 @@
     }
   },
   "dashboard": {
-    "welcome": "欢迎使用AgriAdvisor",
+    "welcome": "欢迎使用KrishiMitra",
     "subtitle": "您的AI驱动农业助手",
     "quickActions": "快速操作",
     "recentPredictions": "最近预测",
@@ -190,7 +190,7 @@
   },
   "auth": {
     "title": "欢迎回来",
-    "subtitle": "登录您的AgriAdvisor账户",
+    "subtitle": "登录您的KrishiMitra账户",
     "email": "邮箱",
     "password": "密码",
     "signIn": "登录",
